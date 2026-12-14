@@ -1,0 +1,4501 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    >
+
+    <meta name="theme-color" content="#030712">
+    <meta name="color-scheme" content="dark">
+
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <meta
+        name="apple-mobile-web-app-capable"
+        content="yes"
+    >
+
+    <meta
+        name="apple-mobile-web-app-status-bar-style"
+        content="black-translucent"
+    >
+
+    <meta
+        name="apple-mobile-web-app-title"
+        content="SHOT AI"
+    >
+
+    <meta
+        name="description"
+        content="실버스타 SHOT AI - 스마트폰 기반 AI 농구 슈팅 및 자세분석 시스템"
+    >
+
+    <meta name="author" content="이은성">
+
+    <meta
+        name="format-detection"
+        content="telephone=no"
+    >
+
+    <title>실버스타 SHOT AI</title>
+
+    <!-- 파비콘 -->
+
+    <link
+        rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23071125'/%3E%3Cpath d='M50 5L62 36L96 36L69 57L79 91L50 71L21 91L31 57L4 36L38 36Z' fill='%23e5edff'/%3E%3C/svg%3E"
+    >
+
+    <!-- 메인 디자인 -->
+
+    <link rel="stylesheet" href="./style.css">
+
+    <!-- 아이콘 라이브러리 -->
+
+    <script
+        defer
+        src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js">
+    </script>
+
+</head>
+
+<body
+    data-state="idle"
+    data-theme="silverstar"
+    data-orientation="landscape"
+>
+
+    <noscript>
+        <div class="noscript-message">
+            실버스타 SHOT AI를 사용하려면
+            JavaScript를 활성화해주세요.
+        </div>
+    </noscript>
+
+    <!-- =========================================
+         SILVERSTAR LOGO
+    ========================================== -->
+
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="0"
+        height="0"
+        aria-hidden="true"
+        style="position:absolute"
+    >
+
+        <defs>
+
+            <linearGradient
+                id="silverGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="100%"
+            >
+
+                <stop
+                    offset="0%"
+                    stop-color="#ffffff"
+                />
+
+                <stop
+                    offset="30%"
+                    stop-color="#eaf0fa"
+                />
+
+                <stop
+                    offset="65%"
+                    stop-color="#94a3b8"
+                />
+
+                <stop
+                    offset="100%"
+                    stop-color="#ffffff"
+                />
+
+            </linearGradient>
+
+            <linearGradient
+                id="accuracyGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="100%"
+            >
+
+                <stop
+                    offset="0%"
+                    stop-color="#005eff"
+                />
+
+                <stop
+                    offset="100%"
+                    stop-color="#00e5ff"
+                />
+
+            </linearGradient>
+
+            <symbol
+                id="silverstarLogo"
+                viewBox="0 0 120 100"
+            >
+
+                <path
+                    d="M65 3L76 35L115 35L83 57L94 93L61 71L27 93L40 57L7 35L50 35Z"
+                    fill="url(#silverGradient)"
+                />
+
+                <path
+                    d="M65 3L61 51L50 35Z"
+                    fill="#ffffff"
+                />
+
+                <path
+                    d="M61 51L115 35L83 57Z"
+                    fill="#a4b1c8"
+                />
+
+                <path
+                    d="M61 51L94 93L61 71Z"
+                    fill="#727e94"
+                />
+
+                <path
+                    d="M61 51L27 93L40 57Z"
+                    fill="#e8edf6"
+                />
+
+                <path
+                    d="M61 51L7 35L50 35Z"
+                    fill="#bec9db"
+                />
+
+            </symbol>
+
+        </defs>
+
+    </svg>
+
+    <!-- =========================================
+         MAIN APPLICATION
+    ========================================== -->
+
+    <main
+        class="shot-app"
+        id="shotApp"
+        aria-label="실버스타 농구 슈팅 분석"
+    >
+
+        <!-- =====================================
+             CAMERA STAGE
+        ====================================== -->
+
+        <section
+            class="camera-stage"
+            id="cameraStage"
+        >
+
+            <!-- 실제 카메라 -->
+
+            <video
+                id="cameraVideo"
+                autoplay
+                playsinline
+                muted
+                webkit-playsinline
+                disablepictureinpicture
+            ></video>
+
+            <!-- AI 분석용 캔버스 -->
+
+            <canvas
+                id="processingCanvas"
+                width="640"
+                height="360"
+                hidden
+            ></canvas>
+
+            <!-- 농구공 추적 처리용 -->
+
+            <canvas
+                id="ballProcessingCanvas"
+                width="640"
+                height="360"
+                hidden
+            ></canvas>
+
+            <!-- 영상 저장 합성용 -->
+
+            <canvas
+                id="exportCanvas"
+                width="1280"
+                height="720"
+                hidden
+            ></canvas>
+
+            <!-- 슛 궤적 -->
+
+            <canvas
+                class="overlay-canvas trajectory-canvas"
+                id="trajectoryCanvas"
+                aria-hidden="true"
+            ></canvas>
+
+            <!-- 이전 슈팅 잔상 -->
+
+            <canvas
+                class="overlay-canvas history-canvas"
+                id="trajectoryHistoryCanvas"
+                aria-hidden="true"
+            ></canvas>
+
+            <!-- 골대 영역 -->
+
+            <canvas
+                class="overlay-canvas hoop-canvas"
+                id="hoopCanvas"
+                aria-hidden="true"
+            ></canvas>
+
+            <!-- AI 관절점 및 스켈레톤 -->
+
+            <canvas
+                class="overlay-canvas pose-canvas"
+                id="poseCanvas"
+                aria-hidden="true"
+            ></canvas>
+
+            <!-- 관절각 -->
+
+            <canvas
+                class="overlay-canvas angle-canvas"
+                id="angleCanvas"
+                aria-hidden="true"
+            ></canvas>
+
+            <!-- 농구공 위치 -->
+
+            <canvas
+                class="overlay-canvas ball-canvas"
+                id="ballCanvas"
+                aria-hidden="true"
+            ></canvas>
+
+            <!-- 선수 및 골대 직접 선택 -->
+
+            <canvas
+                class="overlay-canvas interaction-canvas"
+                id="interactionCanvas"
+                aria-label="선수 및 골대 위치 선택"
+            ></canvas>
+
+            <!-- 화면 명암 -->
+
+            <div
+                class="camera-vignette"
+                aria-hidden="true"
+            ></div>
+
+            <div
+                class="top-gradient"
+                aria-hidden="true"
+            ></div>
+
+            <div
+                class="bottom-gradient"
+                aria-hidden="true"
+            ></div>
+
+        </section>
+
+        <!-- =====================================
+             START SCREEN
+        ====================================== -->
+
+        <section
+            class="welcome-screen"
+            id="welcomeScreen"
+        >
+
+            <div class="welcome-background"></div>
+
+            <div class="welcome-content">
+
+                <div class="welcome-logo">
+
+                    <svg
+                        class="welcome-star"
+                        aria-hidden="true"
+                    >
+                        <use href="#silverstarLogo"></use>
+                    </svg>
+
+                    <div class="welcome-brand">
+
+                        <h1>실버스타</h1>
+
+                        <strong>SHOT AI</strong>
+
+                    </div>
+
+                </div>
+
+                <p class="welcome-slogan">
+                    EVERY SHOT COUNTS
+                </p>
+
+                <p class="welcome-description">
+                    AI 농구 슈팅 및 자세분석
+                </p>
+
+                <div class="welcome-features">
+
+                    <div class="welcome-feature">
+
+                        <i data-lucide="scan"></i>
+
+                        <span>AI 자세인식</span>
+
+                    </div>
+
+                    <div class="welcome-feature">
+
+                        <i data-lucide="route"></i>
+
+                        <span>슛 궤적</span>
+
+                    </div>
+
+                    <div class="welcome-feature">
+
+                        <i data-lucide="target"></i>
+
+                        <span>슈팅 기록</span>
+
+                    </div>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="start-camera-button"
+                    id="startCameraBtn"
+                    data-action="start-camera"
+                >
+
+                    <i data-lucide="camera"></i>
+
+                    <span>카메라 시작</span>
+
+                </button>
+
+                <div class="welcome-actions">
+
+                    <button
+                        type="button"
+                        class="welcome-secondary-button"
+                        data-action="open-history"
+                    >
+
+                        <i data-lucide="history"></i>
+
+                        훈련 기록
+
+                    </button>
+
+                    <button
+                        type="button"
+                        class="welcome-secondary-button"
+                        data-action="open-settings"
+                    >
+
+                        <i data-lucide="settings"></i>
+
+                        설정
+
+                    </button>
+
+                </div>
+
+                <div
+                    class="welcome-permission"
+                    id="welcomePermission"
+                >
+
+                    <i data-lucide="shield-check"></i>
+
+                    <span>
+                        카메라 접근 권한이 필요합니다.
+                    </span>
+
+                </div>
+
+                <p class="welcome-version">
+                    SILVERSTAR SHOT AI · V1.0
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- =====================================
+             MAIN CAMERA HUD
+        ====================================== -->
+
+        <section
+            class="camera-hud"
+            id="cameraHUD"
+            hidden
+        >
+
+            <!-- 상단 HUD -->
+
+            <header class="hud-top">
+
+                <!-- 실버스타 로고 -->
+
+                <div class="hud-brand">
+
+                    <svg
+                        class="hud-star"
+                        aria-hidden="true"
+                    >
+                        <use href="#silverstarLogo"></use>
+                    </svg>
+
+                    <div class="hud-brand-text">
+
+                        <strong>실버스타</strong>
+
+                        <span>SHOT AI</span>
+
+                    </div>
+
+                </div>
+
+                <!-- 훈련 시간 -->
+
+                <div
+                    class="session-clock"
+                    id="sessionClock"
+                >
+
+                    <span
+                        class="record-dot"
+                        id="recordDot"
+                    ></span>
+
+                    <time
+                        id="sessionTimer"
+                        datetime="PT0S"
+                    >
+                        00:00
+                    </time>
+
+                </div>
+
+                <!-- 원형 성공률 -->
+
+                <div
+                    class="accuracy-widget"
+                    id="accuracyWidget"
+                >
+
+                    <svg
+                        class="accuracy-ring"
+                        viewBox="0 0 120 120"
+                        aria-hidden="true"
+                    >
+
+                        <circle
+                            class="accuracy-track"
+                            cx="60"
+                            cy="60"
+                            r="51"
+                            fill="none"
+                            stroke-width="9"
+                        ></circle>
+
+                        <circle
+                            class="accuracy-progress"
+                            id="accuracyProgress"
+                            cx="60"
+                            cy="60"
+                            r="51"
+                            fill="none"
+                            stroke="url(#accuracyGradient)"
+                            stroke-width="9"
+                            stroke-linecap="round"
+                            pathLength="100"
+                            stroke-dasharray="100"
+                            stroke-dashoffset="100"
+                            transform="rotate(-90 60 60)"
+                        ></circle>
+
+                    </svg>
+
+                    <div class="accuracy-content">
+
+                        <strong id="accuracyValue">
+                            --%
+                        </strong>
+
+                        <span>성공률</span>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- AI 상태 -->
+
+            <div
+                class="tracking-status"
+                id="trackingStatus"
+            >
+
+                <div
+                    class="tracking-chip"
+                    id="personTrackingChip"
+                    data-status="waiting"
+                >
+
+                    <span class="tracking-dot"></span>
+
+                    <span id="personTrackingText">
+                        선수 인식 대기
+                    </span>
+
+                </div>
+
+                <div
+                    class="tracking-chip"
+                    id="ballTrackingChip"
+                    data-status="waiting"
+                >
+
+                    <span class="tracking-dot"></span>
+
+                    <span id="ballTrackingText">
+                        공 탐색
+                    </span>
+
+                </div>
+
+                <div
+                    class="tracking-chip"
+                    id="hoopTrackingChip"
+                    data-status="waiting"
+                >
+
+                    <span class="tracking-dot"></span>
+
+                    <span id="hoopTrackingText">
+                        골대 설정
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- 현재 모드 -->
+
+            <div class="mode-indicator">
+
+                <span
+                    class="mode-name"
+                    id="currentModeLabel"
+                >
+                    FREE
+                </span>
+
+                <span
+                    class="mode-target"
+                    id="modeTargetLabel"
+                    hidden
+                ></span>
+
+            </div>
+
+            <!-- 실시간 성능 상태 -->
+
+            <div
+                class="performance-indicator"
+                id="performanceIndicator"
+                hidden
+            >
+
+                <span id="cameraFps">-- FPS</span>
+
+                <span id="poseFps">AI -- FPS</span>
+
+                <span id="cameraQualityLabel">--</span>
+
+                <span id="poseConfidenceLabel">--%</span>
+
+            </div>
+
+            <!-- 카메라 안내 메시지 -->
+
+            <div
+                class="camera-guidance"
+                id="cameraGuidance"
+                role="status"
+                aria-live="polite"
+                hidden
+            >
+
+                <i data-lucide="scan-line"></i>
+
+                <span id="cameraGuidanceText"></span>
+
+            </div>
+
+            <!-- 카운트다운 -->
+
+            <div
+                class="countdown-overlay"
+                id="countdownOverlay"
+                hidden
+            >
+
+                <div class="countdown-ring">
+
+                    <strong
+                        id="countdownValue"
+                        aria-live="assertive"
+                    >
+                        3
+                    </strong>
+
+                </div>
+
+                <span>슈팅 준비</span>
+
+            </div>
+
+            <!-- 슈팅 판정 효과 -->
+
+            <div
+                class="shot-feedback"
+                id="shotFeedback"
+                aria-live="polite"
+                hidden
+            >
+
+                <div class="feedback-glow"></div>
+
+                <div class="feedback-content">
+
+                    <strong id="shotFeedbackTitle">
+                        MAKE
+                    </strong>
+
+                    <span id="shotFeedbackSubtitle"></span>
+
+                </div>
+
+            </div>
+
+            <!-- 연속 성공 효과 -->
+
+            <div
+                class="streak-celebration"
+                id="streakCelebration"
+                aria-live="polite"
+                hidden
+            >
+
+                <i data-lucide="flame"></i>
+
+                <strong id="streakTitle"></strong>
+
+                <span id="streakSubtitle"></span>
+
+            </div>
+
+            <!-- 화면 일시정지 -->
+
+            <div
+                class="paused-overlay"
+                id="pausedOverlay"
+                hidden
+            >
+
+                <div class="paused-card">
+
+                    <i data-lucide="pause"></i>
+
+                    <h2>훈련 일시정지</h2>
+
+                    <button
+                        type="button"
+                        class="primary-button"
+                        data-action="resume-session"
+                    >
+                        훈련 계속하기
+                    </button>
+
+                    <button
+                        type="button"
+                        class="secondary-button"
+                        data-action="finish-session"
+                    >
+                        훈련 종료
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- =================================
+                 LEFT ANGLE PANEL
+            ================================== -->
+
+            <aside
+                class="joint-angle-panel"
+                id="jointAnglePanel"
+                hidden
+            >
+
+                <div class="angle-panel-header">
+
+                    <span>관절각</span>
+
+                    <button
+                        type="button"
+                        class="mini-icon-button"
+                        data-action="collapse-angles"
+                        aria-label="관절각 패널 접기"
+                    >
+
+                        <i data-lucide="chevron-left"></i>
+
+                    </button>
+
+                </div>
+
+                <div class="angle-panel-columns">
+
+                    <span>관절</span>
+
+                    <span class="left-joint-label">
+                        왼쪽
+                    </span>
+
+                    <span class="right-joint-label">
+                        오른쪽
+                    </span>
+
+                </div>
+
+                <div
+                    class="joint-angle-row"
+                    data-joint="shoulder"
+                >
+
+                    <span>어깨</span>
+
+                    <strong id="leftShoulderAngle">--°</strong>
+
+                    <strong id="rightShoulderAngle">--°</strong>
+
+                </div>
+
+                <div
+                    class="joint-angle-row"
+                    data-joint="elbow"
+                >
+
+                    <span>팔꿈치</span>
+
+                    <strong id="leftElbowAngle">--°</strong>
+
+                    <strong id="rightElbowAngle">--°</strong>
+
+                </div>
+
+                <div
+                    class="joint-angle-row"
+                    data-joint="wrist"
+                >
+
+                    <span>손목</span>
+
+                    <strong id="leftWristAngle">--°</strong>
+
+                    <strong id="rightWristAngle">--°</strong>
+
+                </div>
+
+                <div
+                    class="joint-angle-row"
+                    data-joint="hip"
+                >
+
+                    <span>고관절</span>
+
+                    <strong id="leftHipAngle">--°</strong>
+
+                    <strong id="rightHipAngle">--°</strong>
+
+                </div>
+
+                <div
+                    class="joint-angle-row"
+                    data-joint="knee"
+                >
+
+                    <span>무릎</span>
+
+                    <strong id="leftKneeAngle">--°</strong>
+
+                    <strong id="rightKneeAngle">--°</strong>
+
+                </div>
+
+                <div
+                    class="joint-angle-row"
+                    data-joint="ankle"
+                >
+
+                    <span>발목</span>
+
+                    <strong id="leftAnkleAngle">--°</strong>
+
+                    <strong id="rightAnkleAngle">--°</strong>
+
+                </div>
+
+                <div class="joint-angle-row single-angle">
+
+                    <span>상체 기울기</span>
+
+                    <strong id="trunkAngle">--°</strong>
+
+                </div>
+
+                <div class="angle-quality">
+
+                    <span>관절 인식 상태</span>
+
+                    <progress
+                        id="poseQualityProgress"
+                        max="100"
+                        value="0"
+                    ></progress>
+
+                    <small id="poseQualityText">
+                        인식 대기
+                    </small>
+
+                </div>
+
+                <small class="angle-disclaimer">
+                    카메라 기준 2D 추정값
+                </small>
+
+            </aside>
+
+            <!-- =================================
+                 RIGHT QUICK TOOLBAR
+            ================================== -->
+
+            <aside
+                class="quick-toolbar"
+                id="quickToolbar"
+                aria-label="촬영 도구"
+            >
+
+                <button
+                    type="button"
+                    class="tool-button"
+                    id="settingsBtn"
+                    data-action="open-settings"
+                    aria-label="설정"
+                    title="설정"
+                >
+
+                    <i data-lucide="settings"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button"
+                    id="switchCameraBtn"
+                    data-action="switch-camera"
+                    aria-label="카메라 전환"
+                    title="카메라 전환"
+                >
+
+                    <i data-lucide="switch-camera"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button"
+                    id="selectPersonBtn"
+                    data-action="select-person"
+                    aria-label="분석 선수 선택"
+                    title="분석 선수 선택"
+                >
+
+                    <i data-lucide="scan-face"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button"
+                    id="selectHoopBtn"
+                    data-action="select-hoop"
+                    aria-label="골대 위치 설정"
+                    title="골대 위치 설정"
+                >
+
+                    <i data-lucide="crosshair"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button active"
+                    id="toggleSkeletonBtn"
+                    data-action="toggle-skeleton"
+                    aria-label="스켈레톤 표시"
+                    aria-pressed="true"
+                    title="스켈레톤"
+                >
+
+                    <i data-lucide="person-standing"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button active"
+                    id="toggleAngleBtn"
+                    data-action="toggle-angles"
+                    aria-label="관절각 표시"
+                    aria-pressed="true"
+                    title="관절각"
+                >
+
+                    <i data-lucide="drafting-compass"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button active"
+                    id="toggleTrajectoryBtn"
+                    data-action="toggle-trajectory"
+                    aria-label="슛 궤적 표시"
+                    aria-pressed="true"
+                    title="슛 궤적"
+                >
+
+                    <i data-lucide="route"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="tool-button"
+                    id="fullscreenBtn"
+                    data-action="fullscreen"
+                    aria-label="전체 화면"
+                    title="전체 화면"
+                >
+
+                    <i data-lucide="maximize"></i>
+
+                </button>
+
+            </aside>
+
+            <!-- =================================
+                 SESSION SCORE
+            ================================== -->
+
+            <section
+                class="score-widget"
+                id="scoreWidget"
+                aria-label="슈팅 기록"
+            >
+
+                <div class="score-accent"></div>
+
+                <div class="score-main">
+
+                    <div class="score-numbers">
+
+                        <strong id="madeCount">0</strong>
+
+                        <span class="score-slash">/</span>
+
+                        <strong id="attemptCount">0</strong>
+
+                    </div>
+
+                    <div class="score-label">
+                        성공 / 시도
+                    </div>
+
+                </div>
+
+                <div class="score-divider"></div>
+
+                <div class="score-secondary">
+
+                    <div class="score-stat">
+
+                        <span>실패</span>
+
+                        <strong id="missedCount">0</strong>
+
+                    </div>
+
+                    <div class="score-stat streak-stat">
+
+                        <i data-lucide="flame"></i>
+
+                        <strong id="currentStreak">0</strong>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- =================================
+                 RECENT SHOTS
+            ================================== -->
+
+            <div
+                class="recent-shots"
+                id="recentShots"
+                aria-label="최근 슈팅 결과"
+            ></div>
+
+            <!-- =================================
+                 MINI SHOT MAP
+            ================================== -->
+
+            <button
+                type="button"
+                class="mini-shot-map"
+                id="miniShotMap"
+                data-action="open-shot-map"
+                aria-label="슛차트 확대"
+            >
+
+                <canvas
+                    id="miniCourtCanvas"
+                    width="360"
+                    height="240"
+                ></canvas>
+
+                <span
+                    class="shot-map-status"
+                    id="shotMapStatus"
+                >
+                    위치 설정
+                </span>
+
+            </button>
+
+            <!-- =================================
+                 BOTTOM CONTROLS
+            ================================== -->
+
+            <div class="bottom-controls">
+
+                <button
+                    type="button"
+                    class="control-button"
+                    id="captureBtn"
+                    data-action="capture"
+                    aria-label="현재 화면 저장"
+                >
+
+                    <i data-lucide="camera"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="control-button"
+                    id="undoBtn"
+                    data-action="undo"
+                    aria-label="실행 취소"
+                    disabled
+                >
+
+                    <i data-lucide="undo-2"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="main-record-button"
+                    id="mainRecordButton"
+                    data-action="toggle-session"
+                    data-recording="false"
+                    aria-label="훈련 시작"
+                >
+
+                    <span class="record-outer-ring"></span>
+
+                    <span class="record-inner"></span>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="control-button"
+                    id="pauseBtn"
+                    data-action="pause-session"
+                    aria-label="일시정지"
+                    disabled
+                >
+
+                    <i data-lucide="pause"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="control-button"
+                    id="redoBtn"
+                    data-action="redo"
+                    aria-label="다시 실행"
+                    disabled
+                >
+
+                    <i data-lucide="redo-2"></i>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="control-button"
+                    id="moreBtn"
+                    data-action="open-more"
+                    aria-label="추가 도구"
+                >
+
+                    <i data-lucide="ellipsis"></i>
+
+                </button>
+
+            </div>
+
+            <!-- 수동 슈팅 기록 -->
+
+            <div
+                class="manual-shot-controls"
+                id="manualShotControls"
+                hidden
+            >
+
+                <button
+                    type="button"
+                    class="manual-shot-button made-button"
+                    data-action="manual-make"
+                >
+
+                    <i data-lucide="check"></i>
+
+                    성공
+
+                </button>
+
+                <button
+                    type="button"
+                    class="manual-shot-button missed-button"
+                    data-action="manual-miss"
+                >
+
+                    <i data-lucide="x"></i>
+
+                    실패
+
+                </button>
+
+                <button
+                    type="button"
+                    class="manual-shot-button correct-button"
+                    data-action="correct-last-shot"
+                >
+
+                    <i data-lucide="refresh-cw"></i>
+
+                    판정 수정
+
+                </button>
+
+            </div>
+
+            <!-- 확인이 필요한 슈팅 -->
+
+            <button
+                type="button"
+                class="pending-shot-button"
+                id="pendingShotButton"
+                data-action="open-pending"
+                hidden
+            >
+
+                <i data-lucide="circle-help"></i>
+
+                <span>판정 확인</span>
+
+                <strong id="pendingShotCount">0</strong>
+
+            </button>
+
+            <!-- UI 최소화 -->
+
+            <button
+                type="button"
+                class="clean-mode-button"
+                id="cleanModeBtn"
+                data-action="toggle-clean-mode"
+                aria-label="화면 표시 전환"
+            >
+
+                <i data-lucide="eye"></i>
+
+            </button>
+
+        </section>
+
+        <!-- =====================================
+             CALIBRATION MODE
+        ====================================== -->
+
+        <section
+            class="calibration-overlay"
+            id="calibrationOverlay"
+            hidden
+        >
+
+            <div class="calibration-header">
+
+                <button
+                    type="button"
+                    class="icon-button"
+                    data-action="cancel-calibration"
+                    aria-label="설정 취소"
+                >
+
+                    <i data-lucide="x"></i>
+
+                </button>
+
+                <div>
+
+                    <h2 id="calibrationTitle">
+                        골대 설정
+                    </h2>
+
+                    <p id="calibrationDescription">
+                        림의 왼쪽과 오른쪽 끝을 순서대로 터치하세요.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="calibration-center">
+
+                <div
+                    class="calibration-step"
+                    id="calibrationStep"
+                >
+                    1 / 2
+                </div>
+
+            </div>
+
+            <div class="calibration-footer">
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="reset-calibration"
+                >
+
+                    <i data-lucide="rotate-ccw"></i>
+
+                    다시 설정
+
+                </button>
+
+                <button
+                    type="button"
+                    class="primary-button"
+                    id="confirmCalibrationBtn"
+                    data-action="confirm-calibration"
+                    disabled
+                >
+
+                    <i data-lucide="check"></i>
+
+                    설정 완료
+
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- =====================================
+             INSTANT REPLAY
+        ====================================== -->
+
+        <section
+            class="replay-overlay"
+            id="replayOverlay"
+            hidden
+        >
+
+            <div class="replay-header">
+
+                <span class="replay-badge">
+                    REPLAY
+                </span>
+
+                <span id="replayShotNumber"></span>
+
+                <button
+                    type="button"
+                    class="icon-button"
+                    data-action="close-replay"
+                    aria-label="다시보기 닫기"
+                >
+
+                    <i data-lucide="x"></i>
+
+                </button>
+
+            </div>
+
+            <div class="replay-stage">
+
+                <video
+                    id="replayVideo"
+                    playsinline
+                    muted
+                    controls
+                ></video>
+
+                <canvas id="replayOverlayCanvas"></canvas>
+
+            </div>
+
+            <div class="replay-controls">
+
+                <button
+                    type="button"
+                    data-replay-speed="0.25"
+                >
+                    0.25×
+                </button>
+
+                <button
+                    type="button"
+                    data-replay-speed="0.5"
+                >
+                    0.5×
+                </button>
+
+                <button
+                    type="button"
+                    data-replay-speed="1"
+                >
+                    1×
+                </button>
+
+                <button
+                    type="button"
+                    class="primary-button"
+                    data-action="return-to-camera"
+                >
+                    촬영 복귀
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- =========================================
+         TRAINING MODE DIALOG
+    ========================================== -->
+
+    <dialog
+        class="app-dialog mode-dialog"
+        id="modeDialog"
+        aria-labelledby="modeDialogTitle"
+    >
+
+        <div class="dialog-header">
+
+            <div>
+
+                <span class="dialog-eyebrow">
+                    TRAINING MODE
+                </span>
+
+                <h2 id="modeDialogTitle">
+                    훈련 모드 선택
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div
+                class="training-mode-grid"
+                id="trainingModeGrid"
+            >
+
+                <button
+                    type="button"
+                    class="training-mode-card selected"
+                    data-mode="free"
+                    aria-pressed="true"
+                >
+
+                    <i data-lucide="infinity"></i>
+
+                    <strong>FREE</strong>
+
+                    <span>자유 슈팅</span>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="training-mode-card"
+                    data-mode="attempts"
+                    aria-pressed="false"
+                >
+
+                    <i data-lucide="target"></i>
+
+                    <strong>100 SHOTS</strong>
+
+                    <span>목표 시도 횟수</span>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="training-mode-card"
+                    data-mode="makes"
+                    aria-pressed="false"
+                >
+
+                    <i data-lucide="circle-check"></i>
+
+                    <strong>50 MAKES</strong>
+
+                    <span>목표 성공 횟수</span>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="training-mode-card"
+                    data-mode="streak"
+                    aria-pressed="false"
+                >
+
+                    <i data-lucide="flame"></i>
+
+                    <strong>STREAK</strong>
+
+                    <span>연속 성공 도전</span>
+
+                </button>
+
+                <button
+                    type="button"
+                    class="training-mode-card"
+                    data-mode="time"
+                    aria-pressed="false"
+                >
+
+                    <i data-lucide="timer"></i>
+
+                    <strong>TIME</strong>
+
+                    <span>시간제한 슈팅</span>
+
+                </button>
+
+            </div>
+
+            <label
+                class="setting-field"
+                id="modeTargetField"
+                hidden
+            >
+
+                <span id="modeTargetTitle">
+                    목표 횟수
+                </span>
+
+                <input
+                    type="number"
+                    id="modeTargetInput"
+                    min="1"
+                    max="1000"
+                    step="1"
+                    value="100"
+                    inputmode="numeric"
+                >
+
+            </label>
+
+            <label class="setting-field">
+
+                <span>슈팅 종류</span>
+
+                <select id="shotTypeSelect">
+
+                    <option value="free">
+                        자유 슈팅
+                    </option>
+
+                    <option value="free-throw">
+                        자유투
+                    </option>
+
+                    <option value="midrange">
+                        미들슛
+                    </option>
+
+                    <option value="three">
+                        3점슛
+                    </option>
+
+                    <option value="jump-shot">
+                        점프슛
+                    </option>
+
+                    <option value="catch-shoot">
+                        캐치앤슛
+                    </option>
+
+                    <option value="pull-up">
+                        풀업 점퍼
+                    </option>
+
+                </select>
+
+            </label>
+
+            <label class="setting-field">
+
+                <span>시작 카운트다운</span>
+
+                <select id="countdownSelect">
+
+                    <option value="0">즉시 시작</option>
+                    <option value="3" selected>3초</option>
+                    <option value="5">5초</option>
+                    <option value="10">10초</option>
+                    <option value="15">15초</option>
+
+                </select>
+
+            </label>
+
+        </div>
+
+        <div class="dialog-footer">
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-action="close-dialog"
+            >
+                취소
+            </button>
+
+            <button
+                type="button"
+                class="primary-button"
+                id="startSessionBtn"
+                data-action="start-session"
+            >
+
+                <i data-lucide="play"></i>
+
+                훈련 시작
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         MAIN SETTINGS
+    ========================================== -->
+
+    <dialog
+        class="app-dialog settings-dialog"
+        id="settingsDialog"
+        aria-labelledby="settingsTitle"
+    >
+
+        <div class="dialog-header">
+
+            <div>
+
+                <span class="dialog-eyebrow">
+                    SHOT AI SYSTEM
+                </span>
+
+                <h2 id="settingsTitle">
+                    환경설정
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <form id="settingsForm">
+
+            <div class="dialog-content settings-content">
+
+                <!-- 카메라 설정 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="camera"></i>
+
+                        카메라 설정
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>기본 카메라</span>
+
+                        <select id="cameraFacing">
+
+                            <option value="environment" selected>
+                                후면 카메라
+                            </option>
+
+                            <option value="user">
+                                전면 카메라
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>카메라 장치</span>
+
+                        <select id="cameraDevice">
+
+                            <option value="">
+                                자동 선택
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>영상 해상도</span>
+
+                        <select id="cameraResolution">
+
+                            <option value="720">
+                                HD 720p
+                            </option>
+
+                            <option value="1080" selected>
+                                FHD 1080p
+                            </option>
+
+                            <option value="2160">
+                                4K 2160p
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>프레임</span>
+
+                        <select id="cameraFrameRate">
+
+                            <option value="30" selected>
+                                30 FPS
+                            </option>
+
+                            <option value="60">
+                                60 FPS
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>화면 채우기</span>
+
+                        <select id="cameraFit">
+
+                            <option value="contain" selected>
+                                전체 영상 유지
+                            </option>
+
+                            <option value="cover">
+                                화면 가득 채우기
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>좌우 반전</span>
+
+                        <input
+                            type="checkbox"
+                            id="mirrorCamera"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>화면 꺼짐 방지</span>
+
+                        <input
+                            type="checkbox"
+                            id="keepScreenAwake"
+                            checked
+                        >
+
+                    </label>
+
+                    <p class="setting-hint">
+                        실제 해상도와 프레임은
+                        스마트폰 지원 범위에 따라 달라집니다.
+                    </p>
+
+                </section>
+
+                <!-- AI 인식 설정 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="scan-face"></i>
+
+                        AI 선수 인식
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>자세분석 사용</span>
+
+                        <input
+                            type="checkbox"
+                            id="enablePose"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>AI 분석 성능</span>
+
+                        <select id="poseModelType">
+
+                            <option value="lite">
+                                기본 · 경량
+                            </option>
+
+                            <option value="full" selected>
+                                고급 · 정밀
+                            </option>
+
+                            <option value="heavy">
+                                울트라 · 고정밀
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>선수 인식 방식</span>
+
+                        <select id="personSelectionMode">
+
+                            <option value="auto">
+                                자동 선택
+                            </option>
+
+                            <option value="manual">
+                                화면 터치 선택
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>최대 탐색 인원</span>
+
+                        <select id="maxPoseCount">
+
+                            <option value="1" selected>1명</option>
+                            <option value="2">2명</option>
+                            <option value="3">3명</option>
+                            <option value="4">4명</option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>선택 선수 추적 유지</span>
+
+                        <input
+                            type="checkbox"
+                            id="lockPersonTracking"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>인식 실패 시 재탐색</span>
+
+                        <input
+                            type="checkbox"
+                            id="autoReacquire"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>관절 흔들림 보정</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableSmoothing"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>GPU 가속 우선</span>
+
+                        <input
+                            type="checkbox"
+                            id="preferGPU"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>자동 성능 조절</span>
+
+                        <input
+                            type="checkbox"
+                            id="adaptivePerformance"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            선수 탐지 신뢰도
+
+                            <output
+                                id="detectionConfidenceValue"
+                                for="detectionConfidence"
+                            >
+                                0.60
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="detectionConfidence"
+                            min="0.2"
+                            max="0.95"
+                            step="0.05"
+                            value="0.60"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            관절 표시 신뢰도
+
+                            <output
+                                id="jointConfidenceValue"
+                                for="jointConfidence"
+                            >
+                                0.55
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="jointConfidence"
+                            min="0.2"
+                            max="0.95"
+                            step="0.05"
+                            value="0.55"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            추적 신뢰도
+
+                            <output
+                                id="trackingConfidenceValue"
+                                for="trackingConfidence"
+                            >
+                                0.60
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="trackingConfidence"
+                            min="0.2"
+                            max="0.95"
+                            step="0.05"
+                            value="0.60"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            흔들림 보정 강도
+
+                            <output
+                                id="smoothingStrengthValue"
+                                for="smoothingStrength"
+                            >
+                                35%
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="smoothingStrength"
+                            min="0"
+                            max="90"
+                            step="5"
+                            value="35"
+                        >
+
+                    </label>
+
+                </section>
+
+                <!-- 스켈레톤 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="person-standing"></i>
+
+                        스켈레톤 및 관절각
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>스켈레톤 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showSkeleton"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>관절점 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showLandmarks"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>영상 위 관절각</span>
+
+                        <input
+                            type="checkbox"
+                            id="showAngles"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>관절각 상세 패널</span>
+
+                        <input
+                            type="checkbox"
+                            id="showAnglePanel"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>측정 방향</span>
+
+                        <select id="jointSide">
+
+                            <option value="both">
+                                양쪽
+                            </option>
+
+                            <option value="left">
+                                왼쪽
+                            </option>
+
+                            <option value="right">
+                                오른쪽
+                            </option>
+
+                            <option value="visible" selected>
+                                화면에서 잘 보이는 방향
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>슈팅 손</span>
+
+                        <select id="shootingHand">
+
+                            <option value="right" selected>
+                                오른손
+                            </option>
+
+                            <option value="left">
+                                왼손
+                            </option>
+
+                            <option value="auto">
+                                자동 추정
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <div class="joint-selection">
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleShoulder"
+                            >
+
+                            어깨
+
+                        </label>
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleElbow"
+                                checked
+                            >
+
+                            팔꿈치
+
+                        </label>
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleWrist"
+                            >
+
+                            손목
+
+                        </label>
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleHip"
+                                checked
+                            >
+
+                            고관절
+
+                        </label>
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleKnee"
+                                checked
+                            >
+
+                            무릎
+
+                        </label>
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleAnkle"
+                            >
+
+                            발목
+
+                        </label>
+
+                        <label>
+
+                            <input
+                                type="checkbox"
+                                id="angleTrunk"
+                            >
+
+                            상체 기울기
+
+                        </label>
+
+                    </div>
+
+                    <label class="setting-row">
+
+                        <span>스켈레톤 색상</span>
+
+                        <input
+                            type="color"
+                            id="skeletonColor"
+                            value="#00ddff"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>관절점 색상</span>
+
+                        <input
+                            type="color"
+                            id="landmarkColor"
+                            value="#ffffff"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>관절각 색상</span>
+
+                        <input
+                            type="color"
+                            id="angleColor"
+                            value="#ffdf38"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>좌우 색상 구분</span>
+
+                        <input
+                            type="checkbox"
+                            id="showSideColors"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            스켈레톤 두께
+
+                            <output
+                                id="skeletonWidthValue"
+                                for="skeletonWidth"
+                            >
+                                3
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="skeletonWidth"
+                            min="1"
+                            max="10"
+                            step="0.5"
+                            value="3"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            관절점 크기
+
+                            <output
+                                id="landmarkRadiusValue"
+                                for="landmarkRadius"
+                            >
+                                5
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="landmarkRadius"
+                            min="1"
+                            max="15"
+                            step="0.5"
+                            value="5"
+                        >
+
+                    </label>
+
+                </section>
+
+                <!-- 농구공 추적 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="circle-dot"></i>
+
+                        농구공 추적
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>농구공 자동 추적</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableBallTracking"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>농구공 위치 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showBallMarker"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>농구공 인식 방식</span>
+
+                        <select id="ballTrackingMode">
+
+                            <option value="auto" selected>
+                                자동 선택
+                            </option>
+
+                            <option value="color-motion">
+                                색상 및 움직임 분석
+                            </option>
+
+                            <option value="detector">
+                                AI 객체 탐지
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>농구공 기준 색상</span>
+
+                        <input
+                            type="color"
+                            id="ballReferenceColor"
+                            value="#d66a20"
+                        >
+
+                    </label>
+
+                    <button
+                        type="button"
+                        class="secondary-button full-width"
+                        data-action="sample-ball-color"
+                    >
+
+                        <i data-lucide="pipette"></i>
+
+                        화면에서 농구공 선택
+
+                    </button>
+
+                    <label class="range-setting">
+
+                        <span>
+                            공 인식 민감도
+
+                            <output
+                                id="ballSensitivityValue"
+                                for="ballSensitivity"
+                            >
+                                60%
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="ballSensitivity"
+                            min="10"
+                            max="100"
+                            step="5"
+                            value="60"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>중복 슈팅 방지</span>
+
+                        <input
+                            type="checkbox"
+                            id="preventDuplicateShots"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>불확실한 판정 보류</span>
+
+                        <input
+                            type="checkbox"
+                            id="holdUncertainShots"
+                            checked
+                        >
+
+                    </label>
+
+                </section>
+
+                <!-- 슛 궤적 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="route"></i>
+
+                        슛 궤적
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>실시간 궤적 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showTrajectory"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>궤적 색상</span>
+
+                        <input
+                            type="color"
+                            id="trajectoryColor"
+                            value="#00e5ff"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>이전 궤적 유지</span>
+
+                        <input
+                            type="checkbox"
+                            id="showPastTrajectories"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>성공·실패 색상 구분</span>
+
+                        <input
+                            type="checkbox"
+                            id="colorByShotResult"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>예측 경로 점선</span>
+
+                        <input
+                            type="checkbox"
+                            id="showPredictedTrajectory"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>최고점 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showTrajectoryPeak"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            궤적 두께
+
+                            <output
+                                id="trajectoryWidthValue"
+                                for="trajectoryWidth"
+                            >
+                                4
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="trajectoryWidth"
+                            min="1"
+                            max="12"
+                            step="0.5"
+                            value="4"
+                        >
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            궤적 유지 개수
+
+                            <output
+                                id="trajectoryCountValue"
+                                for="trajectoryCount"
+                            >
+                                5
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="trajectoryCount"
+                            min="1"
+                            max="30"
+                            value="5"
+                        >
+
+                    </label>
+
+                </section>
+
+                <!-- 골대 설정 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="target"></i>
+
+                        골대 및 슈팅 판정
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>골대 위치 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showHoop"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>슈팅 자동 판정</span>
+
+                        <input
+                            type="checkbox"
+                            id="autoShotDetection"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>수동 판정 버튼</span>
+
+                        <input
+                            type="checkbox"
+                            id="showManualControls"
+                            checked
+                        >
+
+                    </label>
+
+                    <button
+                        type="button"
+                        class="secondary-button full-width"
+                        data-action="auto-detect-hoop"
+                    >
+                        골대 자동 탐색
+                    </button>
+
+                    <button
+                        type="button"
+                        class="secondary-button full-width"
+                        data-action="select-hoop"
+                    >
+                        골대 직접 지정
+                    </button>
+
+                    <button
+                        type="button"
+                        class="secondary-button full-width"
+                        data-action="reset-hoop"
+                    >
+                        골대 위치 초기화
+                    </button>
+
+                    <p class="setting-hint">
+
+                        자동 판정이 정확하지 않으면
+                        림 위치를 직접 지정해주세요.
+
+                    </p>
+
+                </section>
+
+                <!-- HUD 표시 설정 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="monitor"></i>
+
+                        화면 표시
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>성공률 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showAccuracy"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>미니 슛차트</span>
+
+                        <input
+                            type="checkbox"
+                            id="showShotMap"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>최근 슈팅 기록</span>
+
+                        <input
+                            type="checkbox"
+                            id="showRecentShots"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>인식 상태 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showTrackingStatus"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>FPS 표시</span>
+
+                        <input
+                            type="checkbox"
+                            id="showPerformance"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>성공 애니메이션</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableAnimations"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>연속 성공 효과</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableStreakEffects"
+                            checked
+                        >
+
+                    </label>
+
+                </section>
+
+                <!-- 음성 및 효과음 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="volume-2"></i>
+
+                        음성 및 효과음
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>성공 효과음</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableMakeSound"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>실패 효과음</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableMissSound"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>연속 성공 효과음</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableStreakSound"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>한국어 음성 안내</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableVoice"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>성공률 안내 간격</span>
+
+                        <select id="voiceInterval">
+
+                            <option value="1">
+                                매 슈팅
+                            </option>
+
+                            <option value="5">
+                                5회마다
+                            </option>
+
+                            <option value="10" selected>
+                                10회마다
+                            </option>
+
+                            <option value="20">
+                                20회마다
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="range-setting">
+
+                        <span>
+                            음량
+
+                            <output
+                                id="soundVolumeValue"
+                                for="soundVolume"
+                            >
+                                70%
+                            </output>
+
+                        </span>
+
+                        <input
+                            type="range"
+                            id="soundVolume"
+                            min="0"
+                            max="100"
+                            value="70"
+                        >
+
+                    </label>
+
+                    <button
+                        type="button"
+                        class="secondary-button full-width"
+                        data-action="test-sound"
+                    >
+                        효과음 테스트
+                    </button>
+
+                </section>
+
+                <!-- 영상 및 저장 설정 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="save"></i>
+
+                        영상 및 데이터 저장
+
+                    </h3>
+
+                    <label class="setting-row">
+
+                        <span>훈련 기록 자동 저장</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableAutoSave"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>훈련 영상 녹화</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableVideoRecording"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>분석 표시 포함 녹화</span>
+
+                        <input
+                            type="checkbox"
+                            id="recordWithOverlays"
+                            checked
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>자동 하이라이트</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableHighlights"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>자동 지연 재생</span>
+
+                        <input
+                            type="checkbox"
+                            id="enableInstantReplay"
+                        >
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>다시보기 지연 시간</span>
+
+                        <select id="replayDelay">
+
+                            <option value="3">3초</option>
+
+                            <option value="5" selected>5초</option>
+
+                            <option value="10">10초</option>
+
+                        </select>
+
+                    </label>
+
+                    <label class="setting-row">
+
+                        <span>다시보기 속도</span>
+
+                        <select id="replaySpeed">
+
+                            <option value="0.25">0.25배속</option>
+
+                            <option value="0.5" selected>0.5배속</option>
+
+                            <option value="1">정상 속도</option>
+
+                        </select>
+
+                    </label>
+
+                    <p class="setting-hint">
+
+                        녹화 기능은 기기의 저장 공간과
+                        배터리를 추가로 사용합니다.
+
+                    </p>
+
+                </section>
+
+                <!-- 시스템 정보 -->
+
+                <section class="setting-group">
+
+                    <h3>
+
+                        <i data-lucide="cpu"></i>
+
+                        시스템 정보
+
+                    </h3>
+
+                    <div class="system-info-row">
+
+                        <span>카메라</span>
+
+                        <strong id="cameraSystemStatus">
+                            연결 전
+                        </strong>
+
+                    </div>
+
+                    <div class="system-info-row">
+
+                        <span>AI 자세인식</span>
+
+                        <strong id="poseSystemStatus">
+                            로딩 전
+                        </strong>
+
+                    </div>
+
+                    <div class="system-info-row">
+
+                        <span>농구공 인식</span>
+
+                        <strong id="ballSystemStatus">
+                            로딩 전
+                        </strong>
+
+                    </div>
+
+                    <div class="system-info-row">
+
+                        <span>영상 녹화</span>
+
+                        <strong id="recordingSupport">
+                            확인 중
+                        </strong>
+
+                    </div>
+
+                    <div class="system-info-row">
+
+                        <span>저장 공간</span>
+
+                        <strong id="storageStatus">
+                            확인 중
+                        </strong>
+
+                    </div>
+
+                    <div class="system-info-row">
+
+                        <span>버전</span>
+
+                        <strong>1.0.0</strong>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        class="secondary-button full-width"
+                        data-action="run-diagnostics"
+                    >
+                        시스템 진단
+                    </button>
+
+                </section>
+
+            </div>
+
+            <div class="dialog-footer">
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="reset-settings"
+                >
+                    기본값 복원
+                </button>
+
+                <button
+                    type="submit"
+                    class="primary-button"
+                >
+
+                    <i data-lucide="check"></i>
+
+                    설정 저장
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- =========================================
+         QUICK ACTIONS
+    ========================================== -->
+
+    <dialog
+        class="app-dialog quick-dialog"
+        id="moreDialog"
+        aria-labelledby="moreDialogTitle"
+    >
+
+        <div class="dialog-header">
+
+            <h2 id="moreDialogTitle">
+                추가 기능
+            </h2>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div class="quick-action-grid">
+
+                <button
+                    type="button"
+                    data-action="open-mode"
+                >
+
+                    <i data-lucide="target"></i>
+
+                    훈련 모드
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="open-shot-map"
+                >
+
+                    <i data-lucide="map"></i>
+
+                    슛차트
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="toggle-angle-panel"
+                >
+
+                    <i data-lucide="activity"></i>
+
+                    관절각 수치
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="select-person"
+                >
+
+                    <i data-lucide="person-standing"></i>
+
+                    선수 선택
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="select-hoop"
+                >
+
+                    <i data-lucide="crosshair"></i>
+
+                    골대 설정
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="sample-ball-color"
+                >
+
+                    <i data-lucide="pipette"></i>
+
+                    공 위치 선택
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="correct-last-shot"
+                >
+
+                    <i data-lucide="refresh-cw"></i>
+
+                    판정 수정
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="open-pending"
+                >
+
+                    <i data-lucide="circle-help"></i>
+
+                    미확인 슈팅
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="clear-trajectories"
+                >
+
+                    <i data-lucide="eraser"></i>
+
+                    궤적 지우기
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="open-history"
+                >
+
+                    <i data-lucide="history"></i>
+
+                    훈련 기록
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="open-settings"
+                >
+
+                    <i data-lucide="settings"></i>
+
+                    환경설정
+
+                </button>
+
+                <button
+                    type="button"
+                    data-action="exit-camera"
+                >
+
+                    <i data-lucide="video-off"></i>
+
+                    카메라 종료
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         SHOT MAP
+    ========================================== -->
+
+    <dialog
+        class="app-dialog court-dialog"
+        id="shotMapDialog"
+        aria-labelledby="shotMapTitle"
+    >
+
+        <div class="dialog-header">
+
+            <div>
+
+                <span class="dialog-eyebrow">
+                    SHOT CHART
+                </span>
+
+                <h2 id="shotMapTitle">
+                    슈팅 위치
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div class="court-wrapper">
+
+                <canvas
+                    id="fullCourtCanvas"
+                    width="900"
+                    height="650"
+                    aria-label="슈팅 위치 선택 코트"
+                ></canvas>
+
+            </div>
+
+            <p class="court-instruction">
+
+                코트에서 현재 슈팅 위치를 터치해주세요.
+
+            </p>
+
+            <div class="court-legend">
+
+                <span>
+
+                    <span class="legend-made"></span>
+
+                    성공
+
+                </span>
+
+                <span>
+
+                    <span class="legend-missed"></span>
+
+                    실패
+
+                </span>
+
+                <span>
+
+                    <span class="legend-selected"></span>
+
+                    현재 위치
+
+                </span>
+
+            </div>
+
+            <div
+                class="court-location-info"
+                id="courtLocationInfo"
+            >
+                슈팅 위치 미설정
+            </div>
+
+            <div
+                class="court-zone-statistics"
+                id="courtZoneStats"
+            ></div>
+
+        </div>
+
+        <div class="dialog-footer">
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-action="clear-shot-location"
+            >
+                위치 해제
+            </button>
+
+            <button
+                type="button"
+                class="primary-button"
+                data-action="confirm-shot-location"
+            >
+                선택 완료
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         PENDING SHOTS
+    ========================================== -->
+
+    <dialog
+        class="app-dialog"
+        id="pendingDialog"
+        aria-labelledby="pendingTitle"
+    >
+
+        <div class="dialog-header">
+
+            <div>
+
+                <span class="dialog-eyebrow">
+                    REVIEW SHOTS
+                </span>
+
+                <h2 id="pendingTitle">
+                    슈팅 판정 확인
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <p class="setting-hint">
+
+                자동 판정이 어려웠던 슈팅을 확인해주세요.
+
+            </p>
+
+            <div
+                class="pending-shot-list"
+                id="pendingShotList"
+            ></div>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         SESSION RESULT
+    ========================================== -->
+
+    <dialog
+        class="app-dialog result-dialog"
+        id="resultDialog"
+        aria-labelledby="resultTitle"
+    >
+
+        <div class="dialog-header">
+
+            <div>
+
+                <span class="dialog-eyebrow">
+                    TRAINING COMPLETE
+                </span>
+
+                <h2 id="resultTitle">
+                    훈련 결과
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-result"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div class="result-hero">
+
+                <svg
+                    class="result-star"
+                    aria-hidden="true"
+                >
+
+                    <use href="#silverstarLogo"></use>
+
+                </svg>
+
+                <span>실버스타 SHOT AI</span>
+
+                <strong id="resultAccuracy">
+                    --%
+                </strong>
+
+                <p id="resultSummary">
+                    훈련 결과
+                </p>
+
+            </div>
+
+            <div class="result-stats-grid">
+
+                <article class="result-stat">
+
+                    <span>전체 시도</span>
+
+                    <strong id="resultAttempts">0</strong>
+
+                </article>
+
+                <article class="result-stat result-made">
+
+                    <span>성공</span>
+
+                    <strong id="resultMakes">0</strong>
+
+                </article>
+
+                <article class="result-stat result-missed">
+
+                    <span>실패</span>
+
+                    <strong id="resultMisses">0</strong>
+
+                </article>
+
+                <article class="result-stat">
+
+                    <span>최고 연속 성공</span>
+
+                    <strong id="resultBestStreak">0</strong>
+
+                </article>
+
+                <article class="result-stat">
+
+                    <span>훈련 시간</span>
+
+                    <strong id="resultDuration">
+                        00:00
+                    </strong>
+
+                </article>
+
+                <article class="result-stat">
+
+                    <span>평균 슈팅 간격</span>
+
+                    <strong id="resultShotInterval">
+                        --
+                    </strong>
+
+                </article>
+
+                <article class="result-stat">
+
+                    <span>판정 보류</span>
+
+                    <strong id="resultPending">0</strong>
+
+                </article>
+
+                <article class="result-stat">
+
+                    <span>자세 인식 유효 비율</span>
+
+                    <strong id="resultPoseQuality">
+                        --
+                    </strong>
+
+                </article>
+
+            </div>
+
+            <section class="result-section">
+
+                <h3>슈팅 결과 흐름</h3>
+
+                <div
+                    id="resultShotSequence"
+                    class="result-shot-sequence"
+                ></div>
+
+            </section>
+
+            <section class="result-section">
+
+                <h3>슈팅 위치 분석</h3>
+
+                <canvas
+                    id="resultCourtCanvas"
+                    width="900"
+                    height="650"
+                ></canvas>
+
+                <div id="resultZoneStats"></div>
+
+            </section>
+
+            <section class="result-section">
+
+                <h3>슈팅 관절각 분석</h3>
+
+                <div class="result-table-wrapper">
+
+                    <table class="result-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>관절</th>
+
+                                <th>최소</th>
+
+                                <th>평균</th>
+
+                                <th>최대</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="resultAngleTable"></tbody>
+
+                    </table>
+
+                </div>
+
+                <p class="setting-hint">
+
+                    신뢰도 기준을 충족한 영상 좌표에서
+                    계산된 2D 관절각입니다.
+
+                </p>
+
+            </section>
+
+            <section class="result-section">
+
+                <h3>슈팅 궤적</h3>
+
+                <canvas
+                    id="resultTrajectoryCanvas"
+                    width="960"
+                    height="540"
+                ></canvas>
+
+            </section>
+
+            <section
+                class="result-section"
+                id="resultHighlightsSection"
+                hidden
+            >
+
+                <h3>자동 하이라이트</h3>
+
+                <div
+                    id="resultHighlightList"
+                    class="highlight-list"
+                ></div>
+
+            </section>
+
+            <section class="result-section">
+
+                <h3>훈련 메모</h3>
+
+                <textarea
+                    id="sessionNote"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="오늘의 슈팅 느낌을 기록하세요."
+                ></textarea>
+
+            </section>
+
+            <div class="result-export-buttons">
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="export-session-csv"
+                >
+
+                    <i data-lucide="file-spreadsheet"></i>
+
+                    CSV 저장
+
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="export-result-image"
+                >
+
+                    <i data-lucide="image"></i>
+
+                    결과 이미지
+
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    id="downloadVideoBtn"
+                    data-action="download-video"
+                    disabled
+                >
+
+                    <i data-lucide="download"></i>
+
+                    영상 저장
+
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-action="print-result"
+                >
+
+                    <i data-lucide="printer"></i>
+
+                    인쇄 및 PDF
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="dialog-footer">
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-action="new-session"
+            >
+                다시 훈련
+            </button>
+
+            <button
+                type="button"
+                class="primary-button"
+                data-action="save-session"
+            >
+
+                <i data-lucide="save"></i>
+
+                기록 저장
+
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         TRAINING HISTORY
+    ========================================== -->
+
+    <dialog
+        class="app-dialog history-dialog"
+        id="historyDialog"
+        aria-labelledby="historyTitle"
+    >
+
+        <div class="dialog-header">
+
+            <div>
+
+                <span class="dialog-eyebrow">
+                    MY RECORDS
+                </span>
+
+                <h2 id="historyTitle">
+                    훈련 기록
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div class="history-summary">
+
+                <article>
+
+                    <span>전체 슈팅</span>
+
+                    <strong id="historyTotalShots">
+                        0
+                    </strong>
+
+                </article>
+
+                <article>
+
+                    <span>누적 성공률</span>
+
+                    <strong id="historyAccuracy">
+                        --%
+                    </strong>
+
+                </article>
+
+                <article>
+
+                    <span>최고 연속 성공</span>
+
+                    <strong id="historyBestStreak">
+                        0
+                    </strong>
+
+                </article>
+
+            </div>
+
+            <div class="history-filters">
+
+                <label>
+
+                    <span>날짜</span>
+
+                    <input
+                        type="date"
+                        id="historyDateFilter"
+                    >
+
+                </label>
+
+                <label>
+
+                    <span>정렬</span>
+
+                    <select id="historySort">
+
+                        <option value="latest">
+                            최신순
+                        </option>
+
+                        <option value="oldest">
+                            오래된 순
+                        </option>
+
+                        <option value="accuracy">
+                            성공률순
+                        </option>
+
+                        <option value="attempts">
+                            슈팅 횟수순
+                        </option>
+
+                    </select>
+
+                </label>
+
+            </div>
+
+            <section class="history-chart-section">
+
+                <h3>성공률 변화</h3>
+
+                <canvas
+                    id="historyChart"
+                    width="900"
+                    height="350"
+                ></canvas>
+
+            </section>
+
+            <div
+                id="historyList"
+                class="history-list"
+            ></div>
+
+            <div
+                class="history-empty"
+                id="historyEmpty"
+            >
+
+                <i data-lucide="history"></i>
+
+                <h3>저장된 훈련 기록이 없습니다.</h3>
+
+                <p>첫 번째 슈팅 훈련을 시작해보세요.</p>
+
+            </div>
+
+        </div>
+
+        <div class="dialog-footer">
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-action="backup-history"
+            >
+                데이터 백업
+            </button>
+
+            <button
+                type="button"
+                class="primary-button"
+                data-action="restore-history"
+            >
+                기록 복구
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         CONFIRMATION DIALOG
+    ========================================== -->
+
+    <dialog
+        class="app-dialog confirm-dialog"
+        id="confirmDialog"
+        aria-labelledby="confirmTitle"
+    >
+
+        <form method="dialog">
+
+            <div class="dialog-header">
+
+                <h2 id="confirmTitle">
+                    확인
+                </h2>
+
+            </div>
+
+            <div class="dialog-content">
+
+                <p id="confirmMessage"></p>
+
+            </div>
+
+            <div class="dialog-footer">
+
+                <button
+                    type="submit"
+                    class="secondary-button"
+                    value="cancel"
+                    autofocus
+                >
+                    취소
+                </button>
+
+                <button
+                    type="submit"
+                    class="primary-button"
+                    id="confirmAcceptBtn"
+                    value="confirm"
+                >
+                    확인
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <!-- =========================================
+         DIAGNOSTICS DIALOG
+    ========================================== -->
+
+    <dialog
+        class="app-dialog"
+        id="diagnosticDialog"
+        aria-labelledby="diagnosticTitle"
+    >
+
+        <div class="dialog-header">
+
+            <h2 id="diagnosticTitle">
+                시스템 진단
+            </h2>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-action="close-dialog"
+                aria-label="닫기"
+            >
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div
+                id="diagnosticResults"
+                class="diagnostic-results"
+            ></div>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         ERROR DIALOG
+    ========================================== -->
+
+    <dialog
+        class="app-dialog error-dialog"
+        id="errorDialog"
+        aria-labelledby="errorTitle"
+    >
+
+        <div class="dialog-header">
+
+            <h2 id="errorTitle">
+                실행 오류
+            </h2>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <div class="error-icon">
+
+                <i data-lucide="triangle-alert"></i>
+
+            </div>
+
+            <p id="errorMessage"></p>
+
+            <details class="error-details">
+
+                <summary>상세 오류 정보</summary>
+
+                <pre id="errorDetails"></pre>
+
+            </details>
+
+        </div>
+
+        <div class="dialog-footer">
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-action="close-dialog"
+            >
+                닫기
+            </button>
+
+            <button
+                type="button"
+                class="primary-button"
+                id="retryBtn"
+                data-action="retry"
+            >
+                다시 시도
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         RECOVERY DIALOG
+    ========================================== -->
+
+    <dialog
+        class="app-dialog"
+        id="recoveryDialog"
+        aria-labelledby="recoveryTitle"
+    >
+
+        <div class="dialog-header">
+
+            <h2 id="recoveryTitle">
+                이전 훈련 기록 발견
+            </h2>
+
+        </div>
+
+        <div class="dialog-content">
+
+            <p>
+                마지막으로 진행하던 훈련 기록을
+                복구할 수 있습니다.
+            </p>
+
+            <div id="recoverySummary"></div>
+
+        </div>
+
+        <div class="dialog-footer">
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-action="dismiss-recovery"
+            >
+                나중에
+            </button>
+
+            <button
+                type="button"
+                class="primary-button"
+                data-action="recover-session"
+            >
+                기록 복구
+            </button>
+
+        </div>
+
+    </dialog>
+
+    <!-- =========================================
+         REUSABLE SHOT ITEM
+    ========================================== -->
+
+    <template id="shotItemTemplate">
+
+        <article class="shot-item">
+
+            <div class="shot-item-indicator"></div>
+
+            <div class="shot-item-info">
+
+                <strong class="shot-item-title"></strong>
+
+                <span class="shot-item-time"></span>
+
+            </div>
+
+            <span class="shot-item-result"></span>
+
+            <button
+                type="button"
+                class="icon-button"
+                data-shot-action="correct"
+                aria-label="슈팅 판정 수정"
+            >
+
+                <i data-lucide="pencil"></i>
+
+            </button>
+
+        </article>
+
+    </template>
+
+    <!-- =========================================
+         REUSABLE HISTORY CARD
+    ========================================== -->
+
+    <template id="historyItemTemplate">
+
+        <article class="history-card">
+
+            <div class="history-card-header">
+
+                <div>
+
+                    <strong class="history-card-title"></strong>
+
+                    <time class="history-card-date"></time>
+
+                </div>
+
+                <strong class="history-card-accuracy"></strong>
+
+            </div>
+
+            <div class="history-card-body">
+
+                <span class="history-card-attempts"></span>
+
+                <span class="history-card-duration"></span>
+
+                <span class="history-card-streak"></span>
+
+            </div>
+
+            <div class="history-card-actions">
+
+                <button
+                    type="button"
+                    data-history-action="view"
+                >
+                    상세 보기
+                </button>
+
+                <button
+                    type="button"
+                    data-history-action="export"
+                >
+                    CSV
+                </button>
+
+                <button
+                    type="button"
+                    data-history-action="delete"
+                    aria-label="기록 삭제"
+                >
+
+                    <i data-lucide="trash-2"></i>
+
+                </button>
+
+            </div>
+
+        </article>
+
+    </template>
+
+    <!-- =========================================
+         PENDING SHOT TEMPLATE
+    ========================================== -->
+
+    <template id="pendingShotTemplate">
+
+        <article class="pending-shot-card">
+
+            <div class="pending-shot-info">
+
+                <strong class="pending-shot-number"></strong>
+
+                <span class="pending-shot-time"></span>
+
+                <p class="pending-shot-reason"></p>
+
+            </div>
+
+            <canvas
+                class="pending-shot-preview"
+                width="480"
+                height="270"
+            ></canvas>
+
+            <div class="pending-shot-actions">
+
+                <button
+                    type="button"
+                    class="made-button"
+                    data-pending-action="made"
+                >
+                    성공
+                </button>
+
+                <button
+                    type="button"
+                    class="missed-button"
+                    data-pending-action="missed"
+                >
+                    실패
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    data-pending-action="exclude"
+                >
+                    기록 제외
+                </button>
+
+            </div>
+
+        </article>
+
+    </template>
+
+    <!-- =========================================
+         HIGHLIGHT TEMPLATE
+    ========================================== -->
+
+    <template id="highlightTemplate">
+
+        <article class="highlight-card">
+
+            <video
+                class="highlight-video"
+                playsinline
+                muted
+                controls
+                preload="metadata"
+            ></video>
+
+            <div class="highlight-info">
+
+                <strong class="highlight-title"></strong>
+
+                <span class="highlight-time"></span>
+
+            </div>
+
+            <button
+                type="button"
+                class="secondary-button"
+                data-highlight-action="download"
+            >
+
+                <i data-lucide="download"></i>
+
+                영상 저장
+
+            </button>
+
+        </article>
+
+    </template>
+
+    <!-- =========================================
+         LOADING SYSTEM
+    ========================================== -->
+
+    <section
+        class="loading-overlay"
+        id="loadingOverlay"
+        role="status"
+        aria-live="polite"
+        hidden
+    >
+
+        <div class="loading-content">
+
+            <div class="loading-logo">
+
+                <svg
+                    class="loading-star"
+                    aria-hidden="true"
+                >
+
+                    <use href="#silverstarLogo"></use>
+
+                </svg>
+
+            </div>
+
+            <h2 id="loadingTitle">
+                실버스타 SHOT AI
+            </h2>
+
+            <p id="loadingMessage">
+                분석 시스템을 준비하고 있습니다.
+            </p>
+
+            <progress
+                id="loadingProgress"
+                max="100"
+            ></progress>
+
+            <small id="loadingProgressText">
+                준비 중
+            </small>
+
+            <button
+                type="button"
+                class="secondary-button"
+                id="cancelLoadingBtn"
+                data-action="cancel-loading"
+                hidden
+            >
+                취소
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- =========================================
+         TOAST NOTIFICATIONS
+    ========================================== -->
+
+    <div
+        class="toast-container"
+        id="toastContainer"
+        role="status"
+        aria-live="polite"
+        aria-atomic="false"
+    ></div>
+
+    <!-- =========================================
+         FILE IMPORT
+    ========================================== -->
+
+    <input
+        type="file"
+        id="backupInput"
+        accept=".json,application/json"
+        hidden
+    >
+
+    <!-- =========================================
+         IMAGE EXPORT
+    ========================================== -->
+
+    <canvas
+        id="resultExportCanvas"
+        width="1080"
+        height="1920"
+        hidden
+    ></canvas>
+
+    <!-- =========================================
+         PRINT AREA
+    ========================================== -->
+
+    <div
+        class="print-area"
+        id="printArea"
+    ></div>
+
+    <!-- =========================================
+         APPLICATION SCRIPT
+    ========================================== -->
+
+    <script
+        type="module"
+        src="./app.js">
+    </script>
+
+</body>
+
+</html>
